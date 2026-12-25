@@ -1,0 +1,116 @@
+@import "tailwindcss";
+
+:root {
+  --tt-bg: #F8F7F2;
+  --tt-surface: #FFFFFF;
+  --tt-primary: #9B3F26;
+  --tt-primary-hover: #80331F;
+  --tt-primary-soft: #F3E5DD;
+  --tt-text-primary: #292524;
+  --tt-text-secondary: #78716C;
+  --tt-border: #DED9CE;
+  --tt-success: #16A34A;
+  --tt-info: #2563EB;
+  --tt-warning: #D97706;
+  --tt-danger: #DC2626;
+}
+
+@theme inline {
+  --color-tt-bg: var(--tt-bg);
+  --color-tt-surface: var(--tt-surface);
+  --color-tt-primary: var(--tt-primary);
+  --color-tt-primary-hover: var(--tt-primary-hover);
+  --color-tt-primary-soft: var(--tt-primary-soft);
+  --color-tt-text: var(--tt-text-primary);
+  --color-tt-muted: var(--tt-text-secondary);
+  --color-tt-border: var(--tt-border);
+  --color-tt-success: var(--tt-success);
+  --color-tt-info: var(--tt-info);
+  --color-tt-warning: var(--tt-warning);
+  --color-tt-danger: var(--tt-danger);
+  --font-sans: var(--font-inter), "Inter", system-ui, -apple-system, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  background-color: var(--tt-bg);
+  color: var(--tt-text-primary);
+  font-family: var(--font-inter), "Inter", system-ui, -apple-system, sans-serif;
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--tt-bg);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--tt-border);
+  border-radius: 8px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--tt-text-secondary);
+}
+
+/* Markdown & KaTeX prose styling */
+.tt-prose h1,
+.tt-prose h2,
+.tt-prose h3 {
+  color: var(--tt-text-primary);
+  font-weight: 700;
+  margin-top: 1rem;
+  margin-bottom: 0.5rem;
+}
+.tt-prose p {
+  margin-bottom: 0.65rem;
+}
+.tt-prose ul,
+.tt-prose ol {
+  margin-left: 1.25rem;
+  margin-bottom: 0.65rem;
+  list-style-type: disc;
+}
+.tt-prose code {
+  background: var(--tt-primary-soft);
+  color: var(--tt-primary);
+  padding: 0.1rem 0.35rem;
+  border-radius: 6px;
+  font-size: 0.9em;
+}
+.tt-prose pre {
+  background: #292524;
+  color: #f8f7f2;
+  padding: 0.85rem 1rem;
+  border-radius: 8px;
+  overflow-x: auto;
+  margin: 0.75rem 0;
+}
+.tt-prose pre code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+}
+
+@media print {
+  aside,
+  header,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+  }
+}

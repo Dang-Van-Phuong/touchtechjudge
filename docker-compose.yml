@@ -1,0 +1,100 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: touchtechjudge-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-touchtechjudge}
+      POSTGRES_USER: ${POSTGRES_USER:-ttj_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ttj_secure_pass_2026}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - ttj_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ttj_user} -d ${POSTGRES_DB:-touchtechjudge}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: touchtechjudge-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - ttj_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: touchtechjudge-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-ttj_user}:${POSTGRES_PASSWORD:-ttj_secure_pass_2026}@postgres:5432/${POSTGRES_DB:-touchtechjudge}
+      REDIS_URL: redis://redis:6379/0
+      STORAGE_DIR: /data/storage
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-change-this-in-production-touchtechjudge-secret-key}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    volumes:
+      - ttj_storage:/data/storage
+
+  worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.worker
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    # Note: Do NOT mount Docker socket into Judge Worker!
+    # Bubblewrap requires unprivileged user namespaces inside the worker container.
+    security_opt:
+      - apparmor:unconfined
+      - seccomp:unconfined
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-ttj_user}:${POSTGRES_PASSWORD:-ttj_secure_pass_2026}@postgres:5432/${POSTGRES_DB:-touchtechjudge}
+      REDIS_URL: redis://redis:6379/0
+      STORAGE_DIR: /data/storage
+      SANDBOX_MODE: ${SANDBOX_MODE:-bwrap}
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-2}
+    volumes:
+      - ttj_storage:/data/storage
+    deploy:
+      replicas: ${WORKER_REPLICAS:-2}
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: touchtechjudge-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      BACKEND_INTERNAL_URL: http://backend:8000
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-}
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+
+volumes:
+  ttj_pgdata:
+  ttj_redisdata:
+  ttj_storage:

@@ -111,7 +111,7 @@ async def ensure_seed_data(db: AsyncSession) -> None:
             )
             db.add(user)
             await db.flush()
-        if username == "admin":
+        if username == settings.super_admin_username:
             admin_user = user
         if username == "SBD001":
             student_user = user

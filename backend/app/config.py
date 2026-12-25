@@ -24,6 +24,11 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     jwt_expire_minutes: int = 720
 
+    super_admin_username: str = "admin"
+    super_admin_password: str = "Admin@2026"
+    super_admin_email: str = "admin@touchtech.vn"
+    super_admin_name: str = "Quản trị viên hệ thống"
+
     sandbox_mode: str = "bwrap"  # bwrap | strict_rlimit
     worker_concurrency: int = 2
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"

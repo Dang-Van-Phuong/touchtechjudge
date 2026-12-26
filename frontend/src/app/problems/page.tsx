@@ -33,12 +33,14 @@ import {
   labelClass,
 } from "@/components/ui/Primitives";
 import { MathMarkdown } from "@/components/ui/MathMarkdown";
+import { StudentExamWorkspace } from "@/components/features/StudentExamWorkspace";
 
 export default function ProblemsPage() {
   const { activeContest } = useContest();
   const { hasRole } = useAuth();
   const { notify } = useToast();
   const isTeacher = hasRole("teacher");
+  const [studentPreviewMode, setStudentPreviewMode] = useState(false);
 
   const [problems, setProblems] = useState<Problem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -235,6 +237,25 @@ export default function ProblemsPage() {
     );
   }
 
+  if (!isTeacher || studentPreviewMode) {
+    return (
+      <div className="space-y-5">
+        <PageHeader
+          title={isTeacher ? "Xem thử giao diện làm bài của thí sinh" : "Làm bài thi"}
+          subtitle={`Kỳ thi: ${activeContest.name} · Chọn câu hỏi bên dưới, đọc đề và gõ code trực tiếp để nộp chấm ngay.`}
+          actions={
+            isTeacher ? (
+              <Button variant="secondary" size="sm" onClick={() => setStudentPreviewMode(false)}>
+                Quay lại quản lý đề thi
+              </Button>
+            ) : undefined
+          }
+        />
+        <StudentExamWorkspace />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-5">
       <PageHeader
@@ -242,9 +263,14 @@ export default function ProblemsPage() {
         subtitle={`Kỳ thi: ${activeContest.name} · Hỗ trợ soạn đề Markdown, công thức toán LaTeX và đính kèm PDF.`}
         actions={
           isTeacher && (
-            <Button onClick={openCreate}>
-              <Plus className="h-4 w-4" /> Thêm bài thi
-            </Button>
+            <>
+              <Button variant="soft" size="sm" onClick={() => setStudentPreviewMode(true)}>
+                <Code2 className="h-4 w-4" /> Xem giao diện làm bài thí sinh
+              </Button>
+              <Button onClick={openCreate}>
+                <Plus className="h-4 w-4" /> Thêm bài thi
+              </Button>
+            </>
           )
         }
       />

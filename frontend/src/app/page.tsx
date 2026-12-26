@@ -142,10 +142,16 @@ export default function DashboardPage() {
             <Button variant="secondary" size="sm" onClick={load}>
               <RefreshCw className="h-4 w-4" /> Làm mới
             </Button>
-            {hasRole("teacher") && (
+            {hasRole("teacher") ? (
               <Link href="/judging">
                 <Button size="sm">
                   <PlayCircle className="h-4 w-4" /> Điều khiển chấm bài
+                </Button>
+              </Link>
+            ) : (
+              <Link href="/problems">
+                <Button size="sm">
+                  <BookOpen className="h-4 w-4" /> Vào làm bài thi ngay
                 </Button>
               </Link>
             )}

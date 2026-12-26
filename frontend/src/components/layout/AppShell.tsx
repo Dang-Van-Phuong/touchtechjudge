@@ -97,7 +97,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             }`}
           >
             <Icon className={`h-5 w-5 shrink-0 ${active ? "text-[#9B3F26]" : "text-[#78716C]"}`} />
-            {(!collapsed || isMobile) && <span className="truncate">{item.label}</span>}
+            {(!collapsed || isMobile) && (
+              <span className="truncate">
+                {user.role === "contestant" && item.href === "/problems" ? "Làm bài thi" : item.label}
+              </span>
+            )}
           </Link>
         );
       })}

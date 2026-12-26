@@ -36,6 +36,7 @@ import { MathMarkdown } from "@/components/ui/MathMarkdown";
 import { StudentExamWorkspace } from "@/components/features/StudentExamWorkspace";
 import { PdfPreviewDrawer } from "@/components/features/PdfPreviewDrawer";
 import { ProblemStatementPreview } from "@/components/features/ProblemStatementPreview";
+import { MathMarkdownEditor } from "@/components/ui/MathMarkdownEditor";
 
 export default function ProblemsPage() {
   const { activeContest } = useContest();
@@ -694,43 +695,43 @@ export default function ProblemsPage() {
           )}
 
           <div>
-            <label className={labelClass}>Nội dung đề bài (Markdown + LaTeX $...$)</label>
-            <textarea
-              rows={4}
+            <label className={labelClass}>Nội dung đề bài (Markdown + Ký hiệu toán học)</label>
+            <MathMarkdownEditor
+              rows={5}
               value={form.statement_md}
-              onChange={(e) => setForm({ ...form, statement_md: e.target.value })}
-              className={inputClass}
+              onChange={(val) => setForm({ ...form, statement_md: val })}
+              placeholder="Gõ nội dung đề bài hoặc bấm các nút ký hiệu toán học phía trên..."
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className={labelClass}>Mô tả dữ liệu vào</label>
-              <textarea
-                rows={2}
+              <MathMarkdownEditor
+                rows={3}
+                compact
                 value={form.input_desc}
-                onChange={(e) => setForm({ ...form, input_desc: e.target.value })}
-                className={inputClass}
+                onChange={(val) => setForm({ ...form, input_desc: val })}
               />
             </div>
             <div>
               <label className={labelClass}>Mô tả dữ liệu ra</label>
-              <textarea
-                rows={2}
+              <MathMarkdownEditor
+                rows={3}
+                compact
                 value={form.output_desc}
-                onChange={(e) => setForm({ ...form, output_desc: e.target.value })}
-                className={inputClass}
+                onChange={(val) => setForm({ ...form, output_desc: val })}
               />
             </div>
           </div>
 
           <div>
             <label className={labelClass}>Ràng buộc</label>
-            <textarea
+            <MathMarkdownEditor
               rows={2}
+              compact
               value={form.constraints_md}
-              onChange={(e) => setForm({ ...form, constraints_md: e.target.value })}
-              className={inputClass}
+              onChange={(val) => setForm({ ...form, constraints_md: val })}
             />
           </div>
 

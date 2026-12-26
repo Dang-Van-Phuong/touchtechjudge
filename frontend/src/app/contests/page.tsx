@@ -38,6 +38,7 @@ import {
 } from "@/components/ui/Primitives";
 import { ProblemStatementPreview } from "@/components/features/ProblemStatementPreview";
 import { PdfPreviewDrawer } from "@/components/features/PdfPreviewDrawer";
+import { MathMarkdownEditor } from "@/components/ui/MathMarkdownEditor";
 
 const ALL_LANGS = [
   { code: "cpp", label: "C++" },
@@ -1104,39 +1105,38 @@ export default function ContestsPage() {
                 </div>
 
                 <div>
-                  <label className={labelClass}>Nội dung đề bài (Markdown + LaTeX $...$)</label>
-                  <textarea
+                  <label className={labelClass}>Nội dung đề bài (Markdown + Ký hiệu toán học)</label>
+                  <MathMarkdownEditor
                     rows={4}
                     value={currentDraft.statement_md}
-                    onChange={(e) =>
-                      updateDraftProblem(activeDraftIdx, { statement_md: e.target.value })
+                    onChange={(val) =>
+                      updateDraftProblem(activeDraftIdx, { statement_md: val })
                     }
-                    className={inputClass}
-                    placeholder="Nhập đề bài hoặc đính kèm file PDF ở trên..."
+                    placeholder="Nhập đề bài (có thể bấm các nút ≤, ≥, xⁿ, ∑... ở trên) hoặc đính kèm file PDF..."
                   />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className={labelClass}>Mô tả Input</label>
-                    <textarea
+                    <MathMarkdownEditor
                       rows={2}
+                      compact
                       value={currentDraft.input_desc}
-                      onChange={(e) =>
-                        updateDraftProblem(activeDraftIdx, { input_desc: e.target.value })
+                      onChange={(val) =>
+                        updateDraftProblem(activeDraftIdx, { input_desc: val })
                       }
-                      className={inputClass}
                     />
                   </div>
                   <div>
                     <label className={labelClass}>Mô tả Output</label>
-                    <textarea
+                    <MathMarkdownEditor
                       rows={2}
+                      compact
                       value={currentDraft.output_desc}
-                      onChange={(e) =>
-                        updateDraftProblem(activeDraftIdx, { output_desc: e.target.value })
+                      onChange={(val) =>
+                        updateDraftProblem(activeDraftIdx, { output_desc: val })
                       }
-                      className={inputClass}
                     />
                   </div>
                 </div>

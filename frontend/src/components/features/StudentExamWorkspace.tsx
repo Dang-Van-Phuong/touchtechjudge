@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/Primitives";
 import { MathMarkdown } from "@/components/ui/MathMarkdown";
 import { SubmissionDetailDrawer } from "@/components/features/SubmissionDetailDrawer";
+import { PdfPreviewDrawer } from "@/components/features/PdfPreviewDrawer";
 
 function getStarterCode(lang: string, p: Problem): string {
   const isFile = p.io_mode === "file";
@@ -109,6 +110,7 @@ export function StudentExamWorkspace() {
   const [codeByProblem, setCodeByProblem] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [detailSubId, setDetailSubId] = useState<string | null>(null);
+  const [pdfPreviewOpen, setPdfPreviewOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const loadData = useCallback(async () => {
@@ -361,18 +363,27 @@ export function StudentExamWorkspace() {
             </div>
 
             {currentProblem.pdf_path && (
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() =>
-                  apiDownload(
-                    `/api/contests/${activeContest.id}/problems/${currentProblem.id}/pdf`,
-                    `${currentProblem.code}.pdf`
-                  )
-                }
-              >
-                <FileText className="h-4 w-4" /> Tải đề PDF
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="soft"
+                  size="sm"
+                  onClick={() => setPdfPreviewOpen(true)}
+                >
+                  <FileText className="h-4 w-4" /> Xem đề PDF
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() =>
+                    apiDownload(
+                      `/api/contests/${activeContest.id}/problems/${currentProblem.id}/pdf`,
+                      `${currentProblem.code}.pdf`
+                    )
+                  }
+                >
+                  Tải PDF
+                </Button>
+              </div>
             )}
           </div>
 
@@ -610,6 +621,17 @@ export function StudentExamWorkspace() {
         onClose={() => setDetailSubId(null)}
         onRejudged={loadData}
       />
+
+      {currentProblem && (
+        <PdfPreviewDrawer
+          open={pdfPreviewOpen}
+          onClose={() => setPdfPreviewOpen(false)}
+          title={`${currentProblem.code} — ${currentProblem.title}`}
+          contestId={activeContest.id}
+          problemId={currentProblem.id}
+          problemCode={currentProblem.code}
+        />
+      )}
     </div>
   );
 }

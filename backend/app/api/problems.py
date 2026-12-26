@@ -290,6 +290,7 @@ async def upload_problem_pdf(
 async def download_problem_pdf(
     contest_id: str,
     problem_id: str,
+    inline: bool = False,
     _user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> FileResponse:
@@ -298,7 +299,12 @@ async def download_problem_pdf(
     ).scalar_one_or_none()
     if not p or not p.pdf_path or not Path(p.pdf_path).exists():
         raise HTTPException(status_code=404, detail="Bài thi chưa có tệp đề PDF đính kèm.")
-    return FileResponse(path=p.pdf_path, filename=f"{p.code}.pdf", media_type="application/pdf")
+    disposition = "inline" if inline else "attachment"
+    return FileResponse(
+        path=p.pdf_path,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'{disposition}; filename="{p.code}.pdf"'},
+    )
 
 
 @router.get("/{problem_id}/export-json")

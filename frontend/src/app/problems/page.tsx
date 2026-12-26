@@ -34,6 +34,8 @@ import {
 } from "@/components/ui/Primitives";
 import { MathMarkdown } from "@/components/ui/MathMarkdown";
 import { StudentExamWorkspace } from "@/components/features/StudentExamWorkspace";
+import { PdfPreviewDrawer } from "@/components/features/PdfPreviewDrawer";
+import { ProblemStatementPreview } from "@/components/features/ProblemStatementPreview";
 
 export default function ProblemsPage() {
   const { activeContest } = useContest();
@@ -45,7 +47,9 @@ export default function ProblemsPage() {
   const [problems, setProblems] = useState<Problem[]>([]);
   const [loading, setLoading] = useState(true);
   const [viewProblem, setViewProblem] = useState<Problem | null>(null);
+  const [pdfViewProblem, setPdfViewProblem] = useState<Problem | null>(null);
   const [editDrawer, setEditDrawer] = useState(false);
+  const [editTab, setEditTab] = useState<"edit" | "preview">("edit");
   const [editing, setEditing] = useState<Problem | null>(null);
   const [saving, setSaving] = useState(false);
   const [pdfProblemId, setPdfProblemId] = useState<string | null>(null);
@@ -360,11 +364,9 @@ export default function ProblemsPage() {
                     <Button
                       variant="secondary"
                       size="sm"
-                      onClick={() =>
-                        apiDownload(`/api/contests/${activeContest.id}/problems/${p.id}/pdf`, `${p.code}.pdf`)
-                      }
+                      onClick={() => setPdfViewProblem(p)}
                     >
-                      <FileText className="h-3.5 w-3.5" /> Tải PDF
+                      <FileText className="h-3.5 w-3.5" /> Xem PDF
                     </Button>
                   )}
                   {isTeacher && (
@@ -511,11 +513,45 @@ export default function ProblemsPage() {
       {/* Create / Edit Problem Drawer */}
       <Drawer
         open={editDrawer}
-        onClose={() => setEditDrawer(false)}
+        onClose={() => {
+          setEditDrawer(false);
+          setEditTab("edit");
+        }}
         widthClass="max-w-3xl"
         title={editing ? `Chỉnh sửa bài ${editing.code}` : "Thêm bài thi mới"}
         subtitle="Cấu hình đầy đủ đề bài, giới hạn tài nguyên, I/O Themis, checker và lời giải chuẩn."
       >
+        <div className="flex items-center gap-1 bg-[#F8F7F2] p-1 rounded-[8px] border border-[#DED9CE] mb-4 w-fit">
+          <button
+            type="button"
+            onClick={() => setEditTab("edit")}
+            className={`px-3.5 py-1.5 rounded-[6px] text-[14px] font-medium cursor-pointer ${
+              editTab === "edit" ? "bg-[#F3E5DD] text-[#9B3F26]" : "text-[#78716C] hover:text-[#292524]"
+            }`}
+          >
+            Soạn thảo đề
+          </button>
+          <button
+            type="button"
+            onClick={() => setEditTab("preview")}
+            className={`px-3.5 py-1.5 rounded-[6px] text-[14px] font-medium cursor-pointer inline-flex items-center gap-1.5 ${
+              editTab === "preview" ? "bg-[#F3E5DD] text-[#9B3F26]" : "text-[#78716C] hover:text-[#292524]"
+            }`}
+          >
+            <Eye className="h-3.5 w-3.5" /> Xem trước đề
+          </button>
+        </div>
+
+        {editTab === "preview" ? (
+          <div className="space-y-4">
+            <ProblemStatementPreview data={form} />
+            <div className="flex justify-end gap-2 pt-3 border-t border-[#DED9CE]">
+              <Button type="button" variant="secondary" onClick={() => setEditTab("edit")}>
+                Quay lại chỉnh sửa
+              </Button>
+            </div>
+          </div>
+        ) : (
         <form onSubmit={handleSave} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
@@ -761,7 +797,19 @@ export default function ProblemsPage() {
             </div>
           </div>
         </form>
+        )}
       </Drawer>
+
+      {pdfViewProblem && (
+        <PdfPreviewDrawer
+          open={Boolean(pdfViewProblem)}
+          onClose={() => setPdfViewProblem(null)}
+          title={`${pdfViewProblem.code} — ${pdfViewProblem.title}`}
+          contestId={activeContest.id}
+          problemId={pdfViewProblem.id}
+          problemCode={pdfViewProblem.code}
+        />
+      )}
     </div>
   );
 }

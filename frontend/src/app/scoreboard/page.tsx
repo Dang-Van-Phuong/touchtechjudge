@@ -11,6 +11,8 @@ import {
   Globe,
   RefreshCw,
   AlertTriangle,
+  Award,
+  Gift,
 } from "lucide-react";
 import { apiDownload, apiFetch } from "@/lib/api";
 import { useContest } from "@/contexts/ContestContext";
@@ -19,12 +21,14 @@ import { useToast } from "@/contexts/ToastContext";
 import {
   Button,
   Card,
+  Drawer,
   EmptyState,
   ErrorState,
   LoadingState,
   PageHeader,
   VerdictBadge,
   inputClass,
+  labelClass,
 } from "@/components/ui/Primitives";
 import { SubmissionDetailDrawer } from "@/components/features/SubmissionDetailDrawer";
 
@@ -48,6 +52,9 @@ interface ScoreboardRow {
   class_name: string;
   school: string;
   organization: string;
+  problem_score?: number;
+  bonus_points?: number;
+  bonus_reason?: string;
   total_score: number;
   max_total_score: number;
   passed_tests: number;
@@ -86,6 +93,10 @@ export default function ScoreboardPage() {
   const [className, setClassName] = useState("");
   const [org, setOrg] = useState("");
   const [detailSubId, setDetailSubId] = useState<string | null>(null);
+  const [bonusTarget, setBonusTarget] = useState<ScoreboardRow | null>(null);
+  const [bonusPoints, setBonusPoints] = useState<number>(0);
+  const [bonusReason, setBonusReason] = useState<string>("");
+  const [savingBonus, setSavingBonus] = useState(false);
 
   const load = useCallback(async () => {
     if (!activeContest) {
@@ -278,7 +289,54 @@ export default function ScoreboardPage() {
           description="Thêm thí sinh và nhập bài làm để bắt đầu chấm và xếp hạng."
         />
       ) : (
-        <Card className="overflow-hidden">
+        <>
+          {/* Top 3 Podium / Bảng vinh danh xếp hạng */}
+          {data.rows.length > 0 && (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 no-print">
+              {data.rows.slice(0, 3).map((top, idx) => (
+                <Card
+                  key={top.contestant_id}
+                  className={`p-4 flex items-center justify-between gap-3 ${
+                    idx === 0 ? "border-[#9B3F26] bg-[#F3E5DD]/35" : ""
+                  }`}
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div
+                      className={`h-10 w-10 rounded-[10px] flex items-center justify-center font-bold shrink-0 ${
+                        idx === 0
+                          ? "bg-[#9B3F26] text-white"
+                          : idx === 1
+                          ? "bg-[#F3E5DD] text-[#9B3F26]"
+                          : "bg-[#F8F7F2] text-[#78716C] border border-[#DED9CE]"
+                      }`}
+                    >
+                      <Award className="h-5 w-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[12px] font-semibold text-[#78716C]">
+                        Hạng #{top.rank} · <span className="font-mono text-[#9B3F26]">{top.sbd}</span>
+                      </div>
+                      <div className="font-bold text-[15.5px] text-[#292524] truncate">{top.full_name}</div>
+                      <div className="text-[12.5px] text-[#78716C] truncate">{top.school || "—"}</div>
+                    </div>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <div className="text-[20px] font-bold text-[#9B3F26] tabular-nums">
+                      {top.total_score.toFixed(2)}
+                    </div>
+                    {(top.bonus_points ?? 0) !== 0 && (
+                      <div className="text-[11.5px] font-semibold text-[#16A34A] tabular-nums">
+                        {(top.bonus_points ?? 0) > 0 ? "+" : ""}
+                        {(top.bonus_points ?? 0).toFixed(2)} thưởng
+                      </div>
+                    )}
+                  </div>
+                </Card>
+              ))}
+            </div>
+          )}
+
+          <Card className="overflow-hidden">
           <div className="overflow-x-auto max-h-[620px]">
             <table className="w-full text-[14.5px] border-collapse">
               <thead className="sticky top-0 z-20 bg-[#F8F7F2] border-b border-[#DED9CE]">
@@ -299,6 +357,7 @@ export default function ScoreboardPage() {
                       <div className="text-[11.5px] font-normal text-[#78716C]">/{p.max_score}đ</div>
                     </th>
                   ))}
+                  <th className="py-3 px-3 font-semibold text-center min-w-[110px]">Điểm thưởng</th>
                   <th className="py-3 px-3 font-semibold text-right min-w-[100px]">Tổng điểm</th>
                   <th className="py-3 px-3 font-semibold text-center min-w-[95px]">Test đạt</th>
                   <th className="py-3 px-3 font-semibold text-center">Trạng thái</th>
@@ -365,6 +424,38 @@ export default function ScoreboardPage() {
                         </td>
                       );
                     })}
+                    <td className="py-2.5 px-3 text-center">
+                      {isTeacher ? (
+                        <button
+                          type="button"
+                          title={r.bonus_reason || "Bấm để cộng/sửa điểm thưởng"}
+                          onClick={() => {
+                            setBonusTarget(r);
+                            setBonusPoints(r.bonus_points ?? 0);
+                            setBonusReason(r.bonus_reason ?? "");
+                          }}
+                          className={`inline-flex items-center gap-1 rounded-[8px] border px-2 py-1 text-[13px] font-semibold tabular-nums cursor-pointer ${
+                            (r.bonus_points ?? 0) > 0
+                              ? "bg-[#ECFDF3] border-[#BBF7D0] text-[#16A34A]"
+                              : (r.bonus_points ?? 0) < 0
+                              ? "bg-[#FEF2F2] border-[#FECACA] text-[#DC2626]"
+                              : "bg-[#F8F7F2] border-[#DED9CE] text-[#78716C] hover:border-[#9B3F26]"
+                          }`}
+                        >
+                          <Gift className="h-3.5 w-3.5" />
+                          {(r.bonus_points ?? 0) > 0 ? `+${(r.bonus_points ?? 0).toFixed(2)}` : (r.bonus_points ?? 0).toFixed(2)}
+                        </button>
+                      ) : (
+                        <span
+                          title={r.bonus_reason || ""}
+                          className={`text-[13.5px] font-semibold tabular-nums ${
+                            (r.bonus_points ?? 0) > 0 ? "text-[#16A34A]" : "text-[#78716C]"
+                          }`}
+                        >
+                          {(r.bonus_points ?? 0) > 0 ? `+${(r.bonus_points ?? 0).toFixed(2)}` : "0.00"}
+                        </span>
+                      )}
+                    </td>
                     <td className="py-2.5 px-3 text-right font-bold text-[16px] text-[#9B3F26] tabular-nums">
                       {r.total_score.toFixed(2)}
                     </td>
@@ -382,7 +473,8 @@ export default function ScoreboardPage() {
               </tbody>
             </table>
           </div>
-        </Card>
+          </Card>
+        </>
       )}
 
       <SubmissionDetailDrawer
@@ -390,6 +482,82 @@ export default function ScoreboardPage() {
         onClose={() => setDetailSubId(null)}
         onRejudged={load}
       />
+
+      <Drawer
+        open={Boolean(bonusTarget)}
+        onClose={() => setBonusTarget(null)}
+        title={bonusTarget ? `Điểm thưởng — ${bonusTarget.sbd} · ${bonusTarget.full_name}` : "Điểm thưởng"}
+        subtitle="Điểm thưởng được cộng trực tiếp vào Tổng điểm và tự động cập nhật xếp hạng."
+      >
+        {bonusTarget && (
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setSavingBonus(true);
+              try {
+                await apiFetch(
+                  `/api/contests/${activeContest.id}/contestants/${bonusTarget.contestant_id}`,
+                  {
+                    method: "PATCH",
+                    body: JSON.stringify({
+                      bonus_points: Number(bonusPoints),
+                      bonus_reason: bonusReason,
+                    }),
+                  }
+                );
+                notify("success", `Đã cập nhật điểm thưởng cho ${bonusTarget.sbd}`);
+                setBonusTarget(null);
+                load();
+              } catch (err) {
+                notify("error", "Cập nhật điểm thưởng thất bại", err instanceof Error ? err.message : "");
+              } finally {
+                setSavingBonus(false);
+              }
+            }}
+            className="space-y-4"
+          >
+            <div>
+              <label className={labelClass}>Số điểm thưởng (có thể nhập số âm nếu trừ điểm)</label>
+              <div className="flex flex-wrap gap-2 mb-2">
+                {[0.5, 1, 2, 5, 0].map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    onClick={() => setBonusPoints(v)}
+                    className="rounded-[8px] border border-[#DED9CE] bg-[#F8F7F2] hover:bg-[#F3E5DD] px-3 py-1 text-[13.5px] font-semibold cursor-pointer"
+                  >
+                    {v > 0 ? `+${v}đ` : "0đ"}
+                  </button>
+                ))}
+              </div>
+              <input
+                type="number"
+                step="0.25"
+                value={bonusPoints}
+                onChange={(e) => setBonusPoints(Number(e.target.value))}
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label className={labelClass}>Lý do thưởng / ghi chú</label>
+              <input
+                value={bonusReason}
+                onChange={(e) => setBonusReason(e.target.value)}
+                className={inputClass}
+                placeholder="VD: Nộp sớm nhất, lời giải tối ưu O(N)..."
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-3 border-t border-[#DED9CE]">
+              <Button type="button" variant="secondary" onClick={() => setBonusTarget(null)}>
+                Hủy
+              </Button>
+              <Button type="submit" loading={savingBonus}>
+                Lưu điểm thưởng
+              </Button>
+            </div>
+          </form>
+        )}
+      </Drawer>
     </div>
   );
 }

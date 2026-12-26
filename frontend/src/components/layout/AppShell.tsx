@@ -23,6 +23,7 @@ import {
   Menu,
   X,
   Scale,
+  PenTool,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useContest } from "@/contexts/ContestContext";
@@ -45,6 +46,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/submissions", label: "Bài nộp", icon: FileCode2, minRole: "contestant" },
   { href: "/judging", label: "Chấm bài", icon: PlayCircle, minRole: "teacher" },
   { href: "/scoreboard", label: "Bảng điểm", icon: Table2, minRole: "contestant" },
+  { href: "/whiteboard", label: "Bảng viết", icon: PenTool, minRole: "contestant" },
   { href: "/reports", label: "Báo cáo", icon: BarChart3, minRole: "teacher" },
   { href: "/logs", label: "Nhật ký", icon: ScrollText, minRole: "teacher" },
   { href: "/settings", label: "Cài đặt", icon: Settings, minRole: "teacher" },

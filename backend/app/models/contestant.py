@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from sqlalchemy import DateTime, ForeignKey, String, UniqueConstraint
+from sqlalchemy import DateTime, Float, ForeignKey, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -23,6 +23,8 @@ class Contestant(Base):
     organization: Mapped[str] = mapped_column(String(200), default="", nullable=False)
     exam_room: Mapped[str] = mapped_column(String(64), default="", nullable=False)
     status: Mapped[str] = mapped_column(String(32), default="active", nullable=False)  # active | disqualified | absent
+    bonus_points: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    bonus_reason: Mapped[str] = mapped_column(String(255), default="", nullable=False)
     user_id: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )

@@ -155,6 +155,11 @@ async def build_scoreboard(
         else:
             grading_status = "Done"
 
+        bonus_pts = round(float(getattr(c, "bonus_points", 0.0) or 0.0), 2)
+        bonus_reason = getattr(c, "bonus_reason", "") or ""
+        problem_total = round(total_score, 2)
+        grand_total = round(problem_total + bonus_pts, 2)
+
         rows.append(
             {
                 "rank": 0,
@@ -166,7 +171,10 @@ async def build_scoreboard(
                 "organization": c.organization,
                 "exam_room": c.exam_room,
                 "contestant_status": c.status,
-                "total_score": round(total_score, 2),
+                "problem_score": problem_total,
+                "bonus_points": bonus_pts,
+                "bonus_reason": bonus_reason,
+                "total_score": grand_total,
                 "max_total_score": round(sum(p.max_score for p in problems), 2),
                 "passed_tests": total_passed,
                 "total_tests": total_tests,

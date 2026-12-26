@@ -279,6 +279,8 @@ class ContestantCreate(BaseModel):
     organization: str = ""
     exam_room: str = ""
     status: str = "active"
+    bonus_points: float = 0.0
+    bonus_reason: str = ""
 
 
 class ContestantUpdate(BaseModel):
@@ -290,6 +292,8 @@ class ContestantUpdate(BaseModel):
     organization: str | None = None
     exam_room: str | None = None
     status: str | None = None
+    bonus_points: float | None = None
+    bonus_reason: str | None = None
 
 
 class ContestantOut(ORMBase):
@@ -303,6 +307,8 @@ class ContestantOut(ORMBase):
     organization: str
     exam_room: str
     status: str
+    bonus_points: float = 0.0
+    bonus_reason: str = ""
     user_id: str | None
     created_at: datetime
 

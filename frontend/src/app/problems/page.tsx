@@ -37,6 +37,7 @@ import { StudentExamWorkspace } from "@/components/features/StudentExamWorkspace
 import { PdfPreviewDrawer } from "@/components/features/PdfPreviewDrawer";
 import { ProblemStatementPreview } from "@/components/features/ProblemStatementPreview";
 import { MathMarkdownEditor } from "@/components/ui/MathMarkdownEditor";
+import { InlineProblemCoder } from "@/components/features/InlineProblemCoder";
 
 export default function ProblemsPage() {
   const { activeContest } = useContest();
@@ -507,6 +508,13 @@ export default function ProblemsPage() {
                 ))}
               </div>
             )}
+            <div className="pt-4 border-t border-[#DED9CE]">
+              <InlineProblemCoder
+                contestId={activeContest.id}
+                problem={viewProblem}
+                isContestLocked={activeContest.is_locked}
+              />
+            </div>
           </div>
         )}
       </Drawer>

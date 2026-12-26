@@ -31,6 +31,7 @@ import {
 import { MathMarkdown } from "@/components/ui/MathMarkdown";
 import { SubmissionDetailDrawer } from "@/components/features/SubmissionDetailDrawer";
 import { PdfPreviewDrawer } from "@/components/features/PdfPreviewDrawer";
+import { InlineProblemCoder } from "@/components/features/InlineProblemCoder";
 
 function getStarterCode(lang: string, p: Problem): string {
   const isFile = p.io_mode === "file";
@@ -441,110 +442,14 @@ export function StudentExamWorkspace() {
         </Card>
       )}
 
-      {/* Step 3: Inline Direct Code Editor (Bên dưới đề bài) */}
+      {/* Step 3: Inline Direct Code Editor + Export .INP + Test Case Creator + Whiteboard */}
       {currentProblem && (
-        <Card className="overflow-hidden">
-          <div className="px-5 py-3.5 bg-[#F8F7F2] border-b border-[#DED9CE] flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <Code2 className="h-5 w-5 text-[#9B3F26]" />
-              <h3 className="text-[16.5px] font-bold text-[#292524]">
-                Trình soạn thảo mã nguồn — {currentProblem.code}
-              </h3>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <select
-                value={language}
-                onChange={(e) => setLanguage(e.target.value)}
-                className="rounded-[8px] border border-[#DED9CE] bg-white px-3 py-1.5 text-[14px] font-medium text-[#292524]"
-                aria-label="Chọn ngôn ngữ lập trình"
-              >
-                {allowedLangs.map((code) => (
-                  <option key={code} value={code}>
-                    {LANG_LABELS[code] || code}
-                  </option>
-                ))}
-              </select>
-
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".cpp,.cc,.c,.py,.pas,.pp,.java,.txt"
-                className="hidden"
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) handleLoadFile(f);
-                  e.target.value = "";
-                }}
-              />
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => fileInputRef.current?.click()}
-              >
-                <Upload className="h-4 w-4" /> Mở tệp code
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => setCurrentCode(getStarterCode(language, currentProblem))}
-                title="Khôi phục khung code mẫu"
-              >
-                <RotateCcw className="h-4 w-4" /> Code mẫu
-              </Button>
-            </div>
-          </div>
-
-          {/* Code Editor Surface */}
-          <div className="bg-[#1e1b18] text-[#f5f3ef] flex font-mono text-[14px] leading-6">
-            <div
-              aria-hidden="true"
-              className="select-none py-4 px-3 text-right text-[#78716C] bg-[#292524]/60 border-r border-[#3f3a36] tabular-nums min-w-[48px]"
-            >
-              {Array.from({ length: Math.max(16, lineCount) }, (_, i) => (
-                <div key={i}>{i + 1}</div>
-              ))}
-            </div>
-            <textarea
-              value={currentCode}
-              onChange={(e) => setCurrentCode(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Tab") {
-                  e.preventDefault();
-                  const target = e.currentTarget;
-                  const start = target.selectionStart;
-                  const end = target.selectionEnd;
-                  const next = currentCode.slice(0, start) + "    " + currentCode.slice(end);
-                  setCurrentCode(next);
-                  requestAnimationFrame(() => {
-                    target.selectionStart = target.selectionEnd = start + 4;
-                  });
-                }
-              }}
-              spellCheck={false}
-              rows={Math.max(16, Math.min(28, lineCount + 2))}
-              className="w-full bg-transparent text-[#f5f3ef] p-4 focus:outline-none resize-y whitespace-pre overflow-x-auto"
-              placeholder="// Gõ mã nguồn lời giải của bạn tại đây..."
-            />
-          </div>
-
-          <div className="px-5 py-3.5 bg-[#F8F7F2] border-t border-[#DED9CE] flex flex-wrap items-center justify-between gap-3">
-            <div className="text-[13.5px] text-[#78716C]">
-              {user?.role === "contestant"
-                ? `Thí sinh: ${user.full_name} (${user.contestant_sbd || user.username})`
-                : "Chế độ xem thử thí sinh (nếu nộp bài sẽ lưu dưới tài khoản thí sinh liên kết)."}
-            </div>
-            <Button
-              loading={submitting}
-              disabled={activeContest.is_locked}
-              onClick={handleSubmit}
-              size="lg"
-            >
-              <Send className="h-4 w-4" />
-              Nộp bài & Chấm ngay
-            </Button>
-          </div>
-        </Card>
+        <InlineProblemCoder
+          contestId={activeContest.id}
+          problem={currentProblem}
+          isContestLocked={activeContest.is_locked}
+          onSubmitted={() => setTimeout(loadData, 600)}
+        />
       )}
 
       {/* Step 4: Live Submission History for this Problem */}

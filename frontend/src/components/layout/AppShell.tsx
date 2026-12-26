@@ -24,6 +24,7 @@ import {
   X,
   Scale,
   PenTool,
+  Home,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useContest } from "@/contexts/ContestContext";
@@ -38,6 +39,7 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
+  { href: "/home", label: "Trang chủ", icon: Home, minRole: "contestant" },
   { href: "/", label: "Tổng quan", icon: LayoutDashboard, minRole: "contestant" },
   { href: "/contests", label: "Kỳ thi", icon: Trophy, minRole: "teacher" },
   { href: "/problems", label: "Đề thi", icon: BookOpen, minRole: "contestant" },

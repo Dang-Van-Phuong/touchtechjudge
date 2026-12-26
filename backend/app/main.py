@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import (
+    announcements,
     auth,
     contestants,
     contests,
@@ -54,6 +55,7 @@ async def health_check() -> dict[str, str]:
     return {"status": "ok", "service": "TouchTechJudge", "version": settings.app_version}
 
 
+app.include_router(announcements.router)
 app.include_router(auth.router)
 app.include_router(dashboard.router)
 app.include_router(contests.router)

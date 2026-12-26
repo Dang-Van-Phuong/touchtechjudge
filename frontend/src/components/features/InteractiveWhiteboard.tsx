@@ -8,6 +8,8 @@ import {
   Trash2,
   Download,
   Grid,
+  Calculator,
+  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/Primitives";
 
@@ -19,6 +21,26 @@ const COLORS = [
   { hex: "#DC2626", label: "Đỏ" },
   { hex: "#D97706", label: "Cam" },
 ];
+
+function safeEvalMath(expr: string): string {
+  const cleaned = expr
+    .replace(/×/g, "*")
+    .replace(/÷/g, "/")
+    .replace(/\^/g, "**")
+    .replace(/√\(/g, "Math.sqrt(")
+    .replace(/√(\d+(\.\d+)?)/g, "Math.sqrt($1)");
+  if (!/^[0-9+\-*/().%\sMathsqrt,]+$/.test(cleaned)) {
+    return "Biểu thức không hợp lệ";
+  }
+  try {
+    // eslint-disable-next-line no-new-func
+    const val = Function(`"use strict"; return (${cleaned});`)();
+    if (typeof val !== "number" || !Number.isFinite(val)) return "Lỗi phép tính";
+    return Number.isInteger(val) ? String(val) : String(Number(val.toFixed(8)));
+  } catch {
+    return "Lỗi cú pháp";
+  }
+}
 
 export function InteractiveWhiteboard({
   height = 520,
@@ -32,6 +54,9 @@ export function InteractiveWhiteboard({
   const [color, setColor] = useState("#292524");
   const [lineWidth, setLineWidth] = useState(3);
   const [showGrid, setShowGrid] = useState(true);
+  const [showCalc, setShowCalc] = useState(false);
+  const [calcExpr, setCalcExpr] = useState("");
+  const [calcRes, setCalcRes] = useState("");
   const [isDrawing, setIsDrawing] = useState(false);
   const historyRef = useRef<ImageData[]>([]);
 
@@ -193,6 +218,14 @@ export function InteractiveWhiteboard({
         <div className="flex flex-wrap items-center gap-1.5">
           <Button
             type="button"
+            variant={showCalc ? "primary" : "soft"}
+            size="sm"
+            onClick={() => setShowCalc((v) => !v)}
+          >
+            <Calculator className="h-3.5 w-3.5" /> Máy tính
+          </Button>
+          <Button
+            type="button"
             variant={showGrid ? "soft" : "secondary"}
             size="sm"
             onClick={() => setShowGrid((g) => !g)}
@@ -211,7 +244,7 @@ export function InteractiveWhiteboard({
         </div>
       </div>
 
-      {/* Drawing Canvas */}
+      {/* Drawing Canvas + Optional Built-in Calculator Overlay */}
       <div
         className="relative w-full overflow-hidden"
         style={{
@@ -231,6 +264,75 @@ export function InteractiveWhiteboard({
           className="w-full h-full touch-none cursor-crosshair block"
           style={{ opacity: showGrid ? 0.92 : 1 }}
         />
+
+        {showCalc && (
+          <div className="absolute top-3 right-3 z-20 w-[270px] rounded-[12px] border border-[#DED9CE] bg-white shadow-lg overflow-hidden">
+            <div className="px-3 py-2 bg-[#F8F7F2] border-b border-[#DED9CE] flex items-center justify-between">
+              <span className="text-[13.5px] font-bold text-[#292524] flex items-center gap-1.5">
+                <Calculator className="h-4 w-4 text-[#9B3F26]" /> Máy tính bỏ túi
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowCalc(false)}
+                className="p-1 rounded hover:bg-[#F3E5DD] text-[#78716C] cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            <div className="p-3 space-y-2.5">
+              <div className="rounded-[8px] border border-[#DED9CE] bg-[#F8F7F2] px-3 py-2 text-right font-mono">
+                <input
+                  value={calcExpr}
+                  onChange={(e) => setCalcExpr(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") setCalcRes(safeEvalMath(calcExpr));
+                  }}
+                  placeholder="0"
+                  className="w-full bg-transparent text-right text-[14px] text-[#292524] focus:outline-none"
+                />
+                <div className="text-[18px] font-bold text-[#9B3F26] min-h-[24px] tabular-nums">
+                  {calcRes || "0"}
+                </div>
+              </div>
+              <div className="grid grid-cols-4 gap-1.5 font-mono text-[13.5px]">
+                {[
+                  "C", "(", ")", "⌫",
+                  "7", "8", "9", "÷",
+                  "4", "5", "6", "×",
+                  "1", "2", "3", "-",
+                  "0", ".", "^", "+",
+                  "√(", "%", "2^", "=",
+                ].map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    onClick={() => {
+                      if (k === "C") {
+                        setCalcExpr("");
+                        setCalcRes("");
+                      } else if (k === "⌫") {
+                        setCalcExpr((prev) => prev.slice(0, -1));
+                      } else if (k === "=") {
+                        setCalcRes(safeEvalMath(calcExpr));
+                      } else {
+                        setCalcExpr((prev) => prev + k);
+                      }
+                    }}
+                    className={`py-2 rounded-[8px] font-semibold cursor-pointer border transition-colors ${
+                      k === "="
+                        ? "bg-[#9B3F26] text-white border-[#9B3F26] hover:bg-[#80331F]"
+                        : k === "C"
+                        ? "bg-[#FEF2F2] text-[#DC2626] border-[#FECACA]"
+                        : "bg-white text-[#292524] border-[#DED9CE] hover:bg-[#F3E5DD]"
+                    }`}
+                  >
+                    {k}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

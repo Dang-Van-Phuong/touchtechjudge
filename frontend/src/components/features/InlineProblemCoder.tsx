@@ -6,9 +6,12 @@ import {
   Download,
   FlaskConical,
   PenTool,
+  Play,
   RotateCcw,
   Send,
   Upload,
+  AlertTriangle,
+  CheckCircle2,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import type { Problem } from "@/lib/types";
@@ -126,6 +129,19 @@ export function InlineProblemCoder({
   const [tcOutput, setTcOutput] = useState(problem.sample_io?.[0]?.output || "");
   const [savingTc, setSavingTc] = useState(false);
 
+  // Chạy thử (Custom Run) panel
+  const [runPanelOpen, setRunPanelOpen] = useState(false);
+  const [runInput, setRunInput] = useState(problem.sample_io?.[0]?.input || "");
+  const [runOutput, setRunOutput] = useState("");
+  const [runMeta, setRunMeta] = useState<{
+    status: string;
+    time_ms: number;
+    memory_kb: number;
+    message: string;
+    stderr: string;
+  } | null>(null);
+  const [runningCustom, setRunningCustom] = useState(false);
+
   // Whiteboard Drawer
   const [boardOpen, setBoardOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -136,11 +152,60 @@ export function InlineProblemCoder({
     setCode(getStarterCodeForProblem(nextLang, problem));
     setTcInput(problem.sample_io?.[0]?.input || "");
     setTcOutput(problem.sample_io?.[0]?.output || "");
+    setRunInput(problem.sample_io?.[0]?.input || "");
+    setRunOutput("");
+    setRunMeta(null);
   }, [problem.id]);
 
   const inpFilename = problem.input_filename?.trim() || `${problem.code}.INP`;
   const outFilename = problem.output_filename?.trim() || `${problem.code}.OUT`;
   const lineCount = code.split("\n").length;
+
+  const handleCustomRun = async () => {
+    if (!code.trim()) {
+      notify("warning", "Vui lòng nhập mã nguồn trước khi chạy thử.");
+      return;
+    }
+    setRunningCustom(true);
+    setRunMeta(null);
+    try {
+      const res = await apiFetch<{
+        status: string;
+        output: string;
+        stderr: string;
+        time_ms: number;
+        memory_kb: number;
+        message: string;
+      }>("/api/judging/custom-run", {
+        method: "POST",
+        body: JSON.stringify({
+          problem_id: problem.id,
+          language_code: language,
+          source_code: code,
+          input_data: runInput,
+        }),
+      });
+      setRunOutput(res.output || "");
+      setRunMeta({
+        status: res.status,
+        time_ms: res.time_ms,
+        memory_kb: res.memory_kb,
+        message: res.message,
+        stderr: res.stderr || "",
+      });
+      if (res.status === "TLE") {
+        notify("warning", "Quá thời gian chạy (TLE)!", res.message);
+      } else if (res.status === "MLE") {
+        notify("warning", "Tràn bộ nhớ (MLE)!", res.message);
+      } else if (res.status !== "OK") {
+        notify("error", res.message);
+      }
+    } catch (err) {
+      notify("error", "Chạy thử thất bại", err instanceof Error ? err.message : "");
+    } finally {
+      setRunningCustom(false);
+    }
+  };
 
   const handleExportInp = () => {
     downloadTextFile(inpFilename, tcInput || problem.sample_io?.[0]?.input || "");
@@ -257,7 +322,7 @@ export function InlineProblemCoder({
               <RotateCcw className="h-3.5 w-3.5" /> Code mẫu
             </Button>
             <Button type="button" variant="soft" size="sm" onClick={() => setBoardOpen(true)}>
-              <PenTool className="h-3.5 w-3.5" /> Bảng nháp
+              <PenTool className="h-3.5 w-3.5" /> Bảng nháp & Máy tính
             </Button>
           </div>
         </div>
@@ -294,7 +359,7 @@ export function InlineProblemCoder({
           />
         </div>
 
-        {/* Action Footer: Export .INP, Create Test Case, Submit */}
+        {/* Action Footer: Export .INP, Create Test Case, Chạy thử, Nộp bài */}
         <div className="px-4 py-3 bg-[#F8F7F2] border-t border-[#DED9CE] flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <Button type="button" variant="secondary" size="sm" onClick={handleExportInp}>
@@ -310,16 +375,95 @@ export function InlineProblemCoder({
             </Button>
           </div>
 
-          <Button
-            type="button"
-            loading={submitting}
-            disabled={isContestLocked}
-            onClick={handleSubmit}
-          >
-            <Send className="h-4 w-4" /> Nộp bài & Chấm ngay
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant={runPanelOpen ? "soft" : "secondary"}
+              onClick={() => setRunPanelOpen((v) => !v)}
+            >
+              <Play className="h-4 w-4" /> {runPanelOpen ? "Đóng chạy thử" : "Chạy thử"}
+            </Button>
+            <Button
+              type="button"
+              loading={submitting}
+              disabled={isContestLocked}
+              onClick={handleSubmit}
+            >
+              <Send className="h-4 w-4" /> Nộp bài
+            </Button>
+          </div>
         </div>
       </div>
+
+      {/* Chạy thử (Custom Run) Panel — Input | Output + Run button */}
+      {runPanelOpen && (
+        <div className="rounded-[12px] border-2 border-[#16A34A]/40 bg-white p-4 space-y-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className={labelClass}>Input:</label>
+              <textarea
+                rows={5}
+                value={runInput}
+                onChange={(e) => setRunInput(e.target.value)}
+                className={`${inputClass} font-mono text-[13.5px]`}
+                placeholder="Nhập dữ liệu đầu vào để chạy thử..."
+              />
+            </div>
+            <div>
+              <label className={labelClass}>Output:</label>
+              <textarea
+                rows={5}
+                readOnly
+                value={runOutput}
+                className={`${inputClass} font-mono text-[13.5px] bg-[#F8F7F2]`}
+                placeholder="Kết quả chương trình in ra sẽ hiển thị tại đây..."
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-col items-center gap-2">
+            <Button
+              type="button"
+              loading={runningCustom}
+              onClick={handleCustomRun}
+              className="!bg-[#16A34A] hover:!bg-[#15803d] text-white px-6"
+            >
+              <Play className="h-4 w-4" /> Chạy thử
+            </Button>
+
+            {runMeta && (
+              <div
+                className={`w-full rounded-[8px] border px-3.5 py-2.5 text-[13.5px] ${
+                  runMeta.status === "OK"
+                    ? "bg-[#ECFDF3] border-[#BBF7D0] text-[#16A34A]"
+                    : runMeta.status === "TLE" || runMeta.status === "MLE"
+                    ? "bg-[#FFFBEB] border-[#FDE68A] text-[#92400e]"
+                    : "bg-[#FEF2F2] border-[#FECACA] text-[#DC2626]"
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 font-semibold">
+                  <span className="inline-flex items-center gap-1.5">
+                    {runMeta.status === "OK" ? (
+                      <CheckCircle2 className="h-4 w-4" />
+                    ) : (
+                      <AlertTriangle className="h-4 w-4" />
+                    )}
+                    {runMeta.message}
+                  </span>
+                  <span className="tabular-nums text-[12.5px]">
+                    Thời gian: {runMeta.time_ms} ms · Bộ nhớ: {(runMeta.memory_kb / 1024).toFixed(1)} MB
+                  </span>
+                </div>
+                {runMeta.stderr && (
+                  <pre className="mt-2 rounded bg-white/80 p-2 font-mono text-[12.5px] text-[#292524] whitespace-pre-wrap max-h-36 overflow-auto">
+                    {runMeta.stderr}
+                  </pre>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Collapsible Test Case & .INP/.OUT Creator Panel */}
       {tcPanelOpen && (
